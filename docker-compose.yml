@@ -3,7 +3,7 @@ version: "3.8"
 services:
   postgres:
     image: postgres:16
-    restart: always
+    restart: unless-stopped
     environment:
       POSTGRES_USER: crypto-bot
       POSTGRES_PASSWORD: 98765cryptobot
@@ -12,6 +12,51 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crypto-bot -d crypto-bot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - crypto-bot-network
+
+  crypto-bot:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://crypto-bot:98765cryptobot@postgres:5432/crypto-bot
+      BINANCE_API_KEY: ${BINANCE_API_KEY}
+      BINANCE_API_SECRET: ${BINANCE_API_SECRET}
+      BINANCE_API_URL: ${BINANCE_API_URL:-https://api.binance.com}
+      SYMBOLS: ${SYMBOLS:-BTCUSDT,ETHUSDT}
+      INTERVAL: ${INTERVAL:-1m}
+      NODE_ENV: production
+    ports:
+      - "3333:3333"
+    volumes:
+      - ./logs:/app/logs
+      - ./backups:/app/backups
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - crypto-bot-network
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
 volumes:
   pgdata:
+
+networks:
+  crypto-bot-network:
+    driver: bridge

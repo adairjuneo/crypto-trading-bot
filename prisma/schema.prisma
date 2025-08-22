@@ -13,6 +13,18 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model Price {
+  id        Int      @id @default(autoincrement())
+  symbol    String
+  ts        BigInt // timestamp do tick (ms)
+  price     Decimal
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([symbol, ts])
+  @@index([symbol, ts])
+  @@map("prices")
+}
+
 model Trade {
   id        Int      @id @default(autoincrement())
   symbol    String

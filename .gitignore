@@ -1,4 +1,11 @@
 dist
+logs
+backups
 node_modules
 .env
-/src/generated/prisma
+.env.production
+health.json
+init-db.sql
+# /src/generated/prisma
+# Dockerfile
+# docker-compose.yml
